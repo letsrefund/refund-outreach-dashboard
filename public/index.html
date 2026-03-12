@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>re:fund Outreach Dashboard</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="container" id="dashboard">
+
+    <header>
+      <div class="logo">re:fund <span style="font-size:0.9rem;color:#9ca3af;font-weight:400">Outreach</span></div>
+      <div class="header-meta">
+        <div class="last-updated" id="lastUpdated">Loading...</div>
+      </div>
+    </header>
+
+    <!-- Controls -->
+    <div class="controls">
+      <div class="platform-tabs">
+        <button class="tab-button active" data-source="all" onclick="setSource('all')">All Platforms</button>
+        <button class="tab-button" data-source="lemlist" onclick="setSource('lemlist')">Lemlist</button>
+        <button class="tab-button" data-source="instantly" onclick="setSource('instantly')">Instantly.ai</button>
+      </div>
+      <div class="date-controls">
+        <button class="date-btn" data-range="7d" onclick="setDateRange('7d')">7d</button>
+        <button class="date-btn active" data-range="30d" onclick="setDateRange('30d')">30d</button>
+        <button class="date-btn" data-range="90d" onclick="setDateRange('90d')">90d</button>
+        <button class="date-btn" data-range="month" onclick="setDateRange('month')">Month</button>
+        <button class="date-btn" data-range="all" onclick="setDateRange('all')">All</button>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="metrics-grid" id="kpiGrid">
+      <div class="metric-card"><div class="metric-label">Loading...</div></div>
+    </div>
+
+    <!-- Charts Row: Timeline + Platform -->
+    <div class="charts-row">
+      <div class="chart-container">
+        <div class="chart-title">Email Activity Timeline</div>
+        <canvas id="timelineChart"></canvas>
+      </div>
+      <div class="chart-container">
+        <div class="chart-title">Platform Comparison</div>
+        <canvas id="platformChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Campaign Performance Table -->
+    <div class="table-container">
+      <div class="section-header">
+        <div class="chart-title">Campaign Performance</div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Campaign</th>
+            <th>Source</th>
+            <th>Sent</th>
+            <th>Replies</th>
+            <th>Reply Rate</th>
+            <th>Bounce Rate</th>
+          </tr>
+        </thead>
+        <tbody id="campaignTableBody">
+          <tr><td colspan="6" class="empty-state">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Best / Worst Campaigns -->
+    <div class="charts-row">
+      <div class="chart-container">
+        <div class="chart-title">Best Performing Campaigns</div>
+        <div id="bestCampaigns"><div class="empty-state">Loading...</div></div>
+      </div>
+      <div class="chart-container">
+        <div class="chart-title">Worst Performing Campaigns</div>
+        <div id="worstCampaigns"><div class="empty-state">Loading...</div></div>
+      </div>
+    </div>
+
+    <!-- Replies: Sentiment Chart + Table -->
+    <div class="charts-row">
+      <div class="chart-container">
+        <div class="chart-title">Reply Sentiment</div>
+        <canvas id="sentimentChart" style="max-height:280px;"></canvas>
+      </div>
+      <div class="table-container">
+        <div class="chart-title">Recent Replies</div>
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Campaign</th>
+              <th>Lead</th>
+              <th>Sentiment</th>
+              <th>Step</th>
+            </tr>
+          </thead>
+          <tbody id="replyTableBody">
+            <tr><td colspan="5" class="empty-state">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Bounce Domains -->
+    <div class="table-container">
+      <div class="chart-title">Bounce Rate by Domain</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Domain</th>
+            <th>Bounces</th>
+            <th>Campaigns Affected</th>
+          </tr>
+        </thead>
+        <tbody id="bounceTableBody">
+          <tr><td colspan="3" class="empty-state">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- A/B Tests -->
+    <div style="margin-bottom:1.5rem;">
+      <div class="chart-title" style="margin-bottom:1rem;">A/B Test Results</div>
+      <div id="abTestContainer"><div class="empty-state">Loading...</div></div>
+    </div>
+
+    <footer>
+      <p>re:fund Outreach Dashboard v2</p>
+    </footer>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/charts.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

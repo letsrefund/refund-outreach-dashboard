@@ -1,0 +1,21 @@
+{
+  "name": "refund-outreach-dashboard",
+  "version": "2.0.0",
+  "description": "re:fund Outreach Performance Dashboard - Module 2",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "fetch": "node -e \"require('./src/fetchers').runDailyFetch()\"",
+    "backfill": "node scripts/backfill.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.7.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "node-cron": "^3.0.3"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
