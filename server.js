@@ -2,9 +2,8 @@ require('dotenv').config();
 const express = require('express');
 const path = require('path');
 const { initCron } = require('./src/cron');
-const { runDailyFetch, backfill, backfillInstantlyOnly } = require('./src/fetchers');
+const { runDailyFetch } = require('./src/fetchers');
 const { scheduleRefresh } = require('./src/fetchers/overview-cache');
-const { daysAgo, yesterday } = require('./src/utils/date-helpers');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -81,26 +80,5 @@ app.get('*', (req, res) => {
 app.listen(PORT, () => {
   console.log(`re:fund Outreach Dashboard running on port ${PORT}`);
   initCron();
-  // Warm the Lemlist overview cache in the background on startup
   scheduleRefresh();
-  // Auto-backfill timeline if DB is empty (happens on every fresh deploy with no persistent volume).
-  // Delay 5s so the Lemlist overview cache warms up first and doesn't compete for the API rate limit.
-  try {
-    const { getDb } = require('./src/db/database');
-    const count = getDb().prepare('SELECT COUNT(*) as n FROM daily_snapshots').get().n;
-    if (count === 0) {
-      console.log('[startup] DB is empty — auto-backfilling last 90 days in background...');
-      setTimeout(async () => {
-        try {
-          const { backfillTimeline: lemlistTimeline } = require('./src/fetchers/lemlist');
-          await backfillInstantlyOnly(daysAgo(90), yesterday());
-          await lemlistTimeline(daysAgo(30), yesterday());
-        } catch (err) {
-          console.error('[startup] Auto-backfill error:', err.message);
-        }
-      }, 30000);
-    }
-  } catch (err) {
-    console.error('[startup] Auto-backfill check failed:', err.message);
-  }
 });

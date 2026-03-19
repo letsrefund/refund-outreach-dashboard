@@ -215,34 +215,4 @@ async function fetchForDate(date) {
   }
 }
 
-/**
- * Backfill daily_snapshots for the timeline chart.
- * Fetches campaign list once, then per-campaign stats for each historical day.
- * Uses the same upsert pattern as fetchForDate so daily cron runs never double-count.
- */
-async function backfillTimeline(startDate, endDate) {
-  const { eachDay } = require('../utils/date-helpers');
-
-  const campaigns = await fetchCampaigns();
-  for (const c of campaigns) db.upsertCampaign(c);
-
-  const dates = eachDay(startDate, endDate);
-  console.log(`[lemlist] Timeline backfill: ${dates.length} days × ${campaigns.length} campaigns`);
-
-  for (const date of dates) {
-    for (const c of campaigns) {
-      try {
-        const snapshot = await fetchCampaignStats(c.id, date);
-        if (snapshot.emails_sent > 0 || snapshot.emails_replied > 0 || snapshot.emails_bounced > 0) {
-          db.upsertDailySnapshot(snapshot);
-        }
-      } catch (err) {
-        console.error(`[lemlist] Timeline backfill error ${date}/${c.id}:`, err.message);
-      }
-    }
-    await new Promise(r => setTimeout(r, 2000));
-  }
-  console.log('[lemlist] Timeline backfill complete.');
-}
-
-module.exports = { fetchForDate, fetchCampaigns, backfillTimeline };
+module.exports = { fetchForDate, fetchCampaigns };
