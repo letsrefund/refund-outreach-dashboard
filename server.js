@@ -2,8 +2,9 @@ require('dotenv').config();
 const express = require('express');
 const path = require('path');
 const { initCron } = require('./src/cron');
-const { runDailyFetch } = require('./src/fetchers');
+const { runDailyFetch, backfill } = require('./src/fetchers');
 const { scheduleRefresh } = require('./src/fetchers/overview-cache');
+const { daysAgo, yesterday } = require('./src/utils/date-helpers');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -82,4 +83,17 @@ app.listen(PORT, () => {
   initCron();
   // Warm the Lemlist overview cache in the background on startup
   scheduleRefresh();
+  // Auto-backfill if DB is empty (happens on every fresh deploy with no persistent volume)
+  try {
+    const { getDb } = require('./src/db/database');
+    const count = getDb().prepare('SELECT COUNT(*) as n FROM daily_snapshots').get().n;
+    if (count === 0) {
+      console.log('[startup] DB is empty — auto-backfilling last 90 days in background...');
+      backfill(daysAgo(90), yesterday()).catch(err =>
+        console.error('[startup] Auto-backfill error:', err.message)
+      );
+    }
+  } catch (err) {
+    console.error('[startup] Auto-backfill check failed:', err.message);
+  }
 });

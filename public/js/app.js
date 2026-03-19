@@ -70,6 +70,9 @@ async function refreshAll() {
   `;
   document.getElementById('lastUpdated').textContent = `${start} to ${end}`;
 
+  // Destroy all charts before re-rendering
+  destroyCharts();
+
   // Load charts/tables immediately from DB (fast)
   try {
     const [daily, campaignData, ranking, repliesData, bounceData, abData] =
@@ -157,10 +160,25 @@ function renderKPIs(data) {
 }
 
 function renderTimeline(data) {
-  destroyCharts();
-  const ctx = document.getElementById('timelineChart').getContext('2d');
+  // Destroy only the timeline chart (not all charts)
+  if (charts.timeline) { try { charts.timeline.destroy(); } catch(e) {} delete charts.timeline; }
+
+  const canvas = document.getElementById('timelineChart');
+  const container = canvas.parentElement;
+
+  // Remove any existing empty state
+  const existing = container.querySelector('.timeline-empty');
+  if (existing) existing.remove();
+
   if (data.data && data.data.length > 0) {
-    charts.timeline = createTimelineChart(ctx, data.data);
+    canvas.style.display = '';
+    charts.timeline = createTimelineChart(canvas.getContext('2d'), data.data);
+  } else {
+    canvas.style.display = 'none';
+    const msg = document.createElement('div');
+    msg.className = 'empty-state timeline-empty';
+    msg.textContent = 'No data for this period — refreshes daily at 8:00 AM and 8:00 PM CET';
+    container.appendChild(msg);
   }
 }
 
