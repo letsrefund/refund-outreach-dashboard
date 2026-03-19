@@ -181,24 +181,6 @@ async function fetchForDate(date) {
       try { db.upsertStepMetric(step); } catch (e) { /* skip if campaign not in DB */ }
     }
 
-    // Derive campaign-level daily_snapshots from activities (overrides fetchCampaignStats zeros)
-    const campaignTotals = {};
-    for (const step of processed.stepMetrics) {
-      const cid = step.campaign_id;
-      if (!campaignTotals[cid]) {
-        campaignTotals[cid] = {
-          campaign_id: cid, snapshot_date: date, source: 'lemlist',
-          emails_sent: 0, emails_opened: 0, emails_clicked: 0,
-          emails_replied: 0, emails_bounced: 0, emails_unsubscribed: 0
-        };
-      }
-      campaignTotals[cid].emails_sent += step.emails_sent;
-      campaignTotals[cid].emails_replied += step.emails_replied;
-      campaignTotals[cid].emails_bounced += step.emails_bounced;
-    }
-    for (const snap of Object.values(campaignTotals)) {
-      try { db.upsertDailySnapshot(snap); } catch (e) { /* skip */ }
-    }
     for (const reply of processed.replies) {
       try { db.upsertReply(reply); } catch (e) { /* skip duplicates */ }
     }

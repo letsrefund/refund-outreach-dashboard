@@ -77,8 +77,29 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
   console.log(`re:fund Outreach Dashboard running on port ${PORT}`);
   initCron();
   scheduleRefresh();
+
+  // On startup, if DB is empty, backfill last 90 days of Instantly data for the timeline.
+  const db = require('./src/db/database');
+  const { eachDay, daysAgo, yesterday } = require('./src/utils/date-helpers');
+  const { fetchForDate: instantlyFetch } = require('./src/fetchers/instantly');
+  setTimeout(async () => {
+    try {
+      const count = db.getDb().prepare('SELECT COUNT(*) as n FROM daily_snapshots').get().n;
+      if (count === 0) {
+        console.log('[startup] DB empty — backfilling last 90 days of Instantly data...');
+        const dates = eachDay(daysAgo(90), yesterday());
+        for (const date of dates) {
+          try { await instantlyFetch(date); } catch (e) { /* skip */ }
+          await new Promise(r => setTimeout(r, 300));
+        }
+        console.log('[startup] Instantly backfill complete.');
+      }
+    } catch (err) {
+      console.error('[startup] Backfill error:', err.message);
+    }
+  }, 5000);
 });
