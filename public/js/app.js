@@ -64,7 +64,7 @@ async function refreshAll() {
   document.getElementById('kpiGrid').innerHTML = `
     <div class="metric-card"><div class="metric-label">Total Emails Sent</div><div class="metric-value" style="color:#6b7280">...</div></div>
     <div class="metric-card"><div class="metric-label">Reply Rate</div><div class="metric-value" style="color:#6b7280">...</div></div>
-    <div class="metric-card"><div class="metric-label">Positive Reply Rate</div><div class="metric-value" style="color:#6b7280">...</div></div>
+    ${src !== 'lemlist' ? '<div class="metric-card"><div class="metric-label">Positive Reply Rate</div><div class="metric-value" style="color:#6b7280">...</div></div>' : ''}
     <div class="metric-card"><div class="metric-label">Bounce Rate</div><div class="metric-value" style="color:#6b7280">...</div></div>
     <div class="metric-card"><div class="metric-label">Delivered</div><div class="metric-value" style="color:#6b7280">...</div></div>
   `;
@@ -121,6 +121,10 @@ function renderKPIs(data) {
 
   const posRate = c.positive_reply_rate || '0.00';
   const posCount = c.total_positive_replies || 0;
+  const showPositive = state.source !== 'lemlist';
+  const positiveSubtitle = state.source === 'all'
+    ? `${posCount.toLocaleString()} positive replies (Instantly only)`
+    : `${posCount.toLocaleString()} positive replies`;
 
   document.getElementById('kpiGrid').innerHTML = `
     <div class="metric-card">
@@ -133,11 +137,12 @@ function renderKPIs(data) {
       <div class="metric-value positive">${c.reply_rate}%</div>
       <div class="metric-subtitle">${(c.total_replied || 0).toLocaleString()} replies</div>
     </div>
+    ${showPositive ? `
     <div class="metric-card">
       <div class="metric-label">Positive Reply Rate</div>
       <div class="metric-value positive">${posRate}%</div>
-      <div class="metric-subtitle">${posCount.toLocaleString()} positive replies</div>
-    </div>
+      <div class="metric-subtitle">${positiveSubtitle}</div>
+    </div>` : ''}
     <div class="metric-card">
       <div class="metric-label">Bounce Rate</div>
       <div class="metric-value ${parseFloat(c.bounce_rate) > 3 ? 'warning' : ''}">${c.bounce_rate}%</div>
@@ -178,8 +183,9 @@ function renderCampaignTable(data) {
   }
 
   tbody.innerHTML = data.campaigns.map(c => {
-    const posRate = c.positive_reply_rate != null ? c.positive_reply_rate : '—';
-    const posDisplay = posRate !== '—' ? `${posRate}%` : '—';
+    // Positive reply rate only available for Instantly (total_interested from CRM)
+    const posRate = (c.source === 'instantly' && c.positive_reply_rate != null) ? c.positive_reply_rate : null;
+    const posDisplay = posRate !== null ? `${posRate}%` : '—';
     return `
     <tr>
       <td>${escHtml(c.name)}</td>
@@ -187,7 +193,7 @@ function renderCampaignTable(data) {
       <td class="mono">${c.total_sent.toLocaleString()}</td>
       <td class="mono">${c.total_replied}</td>
       <td class="mono ${c.reply_rate >= 5 ? 'positive' : ''}">${c.reply_rate}%</td>
-      <td class="mono ${parseFloat(posRate) > 0 ? 'positive' : ''}">${posDisplay}</td>
+      <td class="mono ${posRate > 0 ? 'positive' : ''}">${posDisplay}</td>
       <td class="mono ${c.bounce_rate > 3 ? 'warning' : ''}">${c.bounce_rate}%</td>
     </tr>
   `}).join('');
