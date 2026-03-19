@@ -37,4 +37,18 @@ async function backfill(startDate, endDate) {
   console.log('\nBackfill complete!\n');
 }
 
-module.exports = { runDailyFetch, backfill };
+async function backfillInstantlyOnly(startDate, endDate) {
+  const dates = eachDay(startDate, endDate || today());
+  console.log(`\n[startup] Backfilling Instantly only: ${dates.length} days\n`);
+  for (const date of dates) {
+    try {
+      await instantly.fetchForDate(date);
+    } catch (err) {
+      console.error(`[startup] Instantly backfill error for ${date}:`, err.message);
+    }
+    await new Promise(resolve => setTimeout(resolve, 300));
+  }
+  console.log('[startup] Instantly backfill complete.\n');
+}
+
+module.exports = { runDailyFetch, backfill, backfillInstantlyOnly };

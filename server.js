@@ -2,7 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const path = require('path');
 const { initCron } = require('./src/cron');
-const { runDailyFetch, backfill } = require('./src/fetchers');
+const { runDailyFetch, backfill, backfillInstantlyOnly } = require('./src/fetchers');
 const { scheduleRefresh } = require('./src/fetchers/overview-cache');
 const { daysAgo, yesterday } = require('./src/utils/date-helpers');
 
@@ -89,7 +89,7 @@ app.listen(PORT, () => {
     const count = getDb().prepare('SELECT COUNT(*) as n FROM daily_snapshots').get().n;
     if (count === 0) {
       console.log('[startup] DB is empty — auto-backfilling last 90 days in background...');
-      backfill(daysAgo(90), yesterday()).catch(err =>
+      backfillInstantlyOnly(daysAgo(90), yesterday()).catch(err =>
         console.error('[startup] Auto-backfill error:', err.message)
       );
     }
