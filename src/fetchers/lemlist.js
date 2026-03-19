@@ -51,7 +51,7 @@ async function fetchCampaignStats(campaignId, date) {
   const headers = getHeaders();
   const startDate = new Date(date).toISOString();
   const endDate = new Date(date + 'T23:59:59.999Z').toISOString();
-  const path = `/api/v2/campaigns/${campaignId}/stats?startDate=${startDate}&endDate=${endDate}&channels=["email"]`;
+  const path = `/api/v2/campaigns/${campaignId}/stats?startDate=${startDate}&endDate=${endDate}`;
 
   await limiter.acquire();
   const stats = await httpsGet('api.lemlist.com', path, headers);
@@ -219,6 +219,7 @@ async function backfillTimeline(startDate, endDate) {
         console.error(`[lemlist] Timeline backfill error ${date}/${c.id}:`, err.message);
       }
     }
+    await new Promise(r => setTimeout(r, 200));
   }
   console.log('[lemlist] Timeline backfill complete.');
 }

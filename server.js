@@ -90,12 +90,14 @@ app.listen(PORT, () => {
     const count = getDb().prepare('SELECT COUNT(*) as n FROM daily_snapshots').get().n;
     if (count === 0) {
       console.log('[startup] DB is empty — auto-backfilling last 90 days in background...');
-      setTimeout(() => {
-        const { backfillTimeline: lemlistTimeline } = require('./src/fetchers/lemlist');
-        Promise.all([
-          backfillInstantlyOnly(daysAgo(90), yesterday()),
-          lemlistTimeline(daysAgo(90), yesterday())
-        ]).catch(err => console.error('[startup] Auto-backfill error:', err.message));
+      setTimeout(async () => {
+        try {
+          const { backfillTimeline: lemlistTimeline } = require('./src/fetchers/lemlist');
+          await backfillInstantlyOnly(daysAgo(90), yesterday());
+          await lemlistTimeline(daysAgo(90), yesterday());
+        } catch (err) {
+          console.error('[startup] Auto-backfill error:', err.message);
+        }
       }, 5000);
     }
   } catch (err) {
