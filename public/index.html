@@ -38,16 +38,16 @@
       <div class="metric-card"><div class="metric-label">Loading...</div></div>
     </div>
 
-    <!-- Charts Row: Timeline + Platform -->
-    <div class="charts-row">
-      <div class="chart-container">
-        <div class="chart-title">Email Activity Timeline</div>
-        <canvas id="timelineChart"></canvas>
-      </div>
-      <div class="chart-container">
-        <div class="chart-title">Platform Comparison</div>
-        <canvas id="platformChart"></canvas>
-      </div>
+    <!-- Email Activity Timeline (full width) -->
+    <div class="chart-container">
+      <div class="chart-title">Email Activity Timeline</div>
+      <canvas id="timelineChart" style="min-height:260px;"></canvas>
+    </div>
+
+    <!-- Platform Comparison (shown only when multiple platforms active) -->
+    <div class="chart-container" id="platformChartContainer" style="display:none;">
+      <div class="chart-title">Platform Comparison</div>
+      <canvas id="platformChart"></canvas>
     </div>
 
     <!-- Campaign Performance Table -->

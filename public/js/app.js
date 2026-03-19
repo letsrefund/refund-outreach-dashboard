@@ -166,12 +166,13 @@ function renderTimeline(data) {
 
 function renderPlatformComparison(data) {
   const ctx = document.getElementById('platformChart');
-  if (!ctx) return;
+  const container = document.getElementById('platformChartContainer');
+  if (!ctx || !container) return;
   if (data.platforms && Object.keys(data.platforms).length > 1) {
-    ctx.parentElement.style.display = 'block';
+    container.style.display = 'block';
     charts.platform = createPlatformChart(ctx.getContext('2d'), data.platforms);
   } else {
-    ctx.parentElement.style.display = 'none';
+    container.style.display = 'none';
   }
 }
 
