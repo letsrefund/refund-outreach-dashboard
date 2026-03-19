@@ -165,7 +165,9 @@ async function fetchForDate(date) {
     for (const c of campaigns) {
       try {
         const snapshot = await fetchCampaignStats(c.id, date);
-        db.upsertDailySnapshot(snapshot);
+        if (snapshot.emails_sent > 0 || snapshot.emails_replied > 0 || snapshot.emails_bounced > 0) {
+          db.upsertDailySnapshot(snapshot);
+        }
         campaignsProcessed++;
       } catch (err) {
         errors.push(`Campaign ${c.name}: ${err.message}`);

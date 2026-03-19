@@ -90,13 +90,20 @@ app.listen(PORT, async () => {
     try {
       const count = db.getDb().prepare('SELECT COUNT(*) as n FROM daily_snapshots').get().n;
       if (count === 0) {
-        console.log('[startup] DB empty — backfilling last 90 days of Instantly data...');
-        const dates = eachDay(daysAgo(90), yesterday());
-        for (const date of dates) {
+        // Instantly: 90 days
+        console.log('[startup] DB empty — backfilling Instantly (90 days)...');
+        for (const date of eachDay(daysAgo(90), yesterday())) {
           try { await instantlyFetch(date); } catch (e) { /* skip */ }
           await new Promise(r => setTimeout(r, 300));
         }
-        console.log('[startup] Instantly backfill complete.');
+        console.log('[startup] Instantly done. Backfilling Lemlist (30 days)...');
+        // Lemlist: 30 days (fetchForDate uses fetchCampaignStats — correct per-day counts)
+        const { fetchForDate: lemlistFetch } = require('./src/fetchers/lemlist');
+        for (const date of eachDay(daysAgo(30), yesterday())) {
+          try { await lemlistFetch(date); } catch (e) { /* skip */ }
+          await new Promise(r => setTimeout(r, 500));
+        }
+        console.log('[startup] Lemlist done. Backfill complete.');
       }
     } catch (err) {
       console.error('[startup] Backfill error:', err.message);
