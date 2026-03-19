@@ -94,11 +94,11 @@ app.listen(PORT, () => {
         try {
           const { backfillTimeline: lemlistTimeline } = require('./src/fetchers/lemlist');
           await backfillInstantlyOnly(daysAgo(90), yesterday());
-          await lemlistTimeline(daysAgo(90), yesterday());
+          await lemlistTimeline(daysAgo(30), yesterday());
         } catch (err) {
           console.error('[startup] Auto-backfill error:', err.message);
         }
-      }, 5000);
+      }, 30000);
     }
   } catch (err) {
     console.error('[startup] Auto-backfill check failed:', err.message);

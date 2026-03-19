@@ -227,7 +227,7 @@ async function backfillTimeline(startDate, endDate) {
   for (const c of campaigns) db.upsertCampaign(c);
 
   const dates = eachDay(startDate, endDate);
-  console.log(`[lemlist] Timeline backfill via activities: ${dates.length} days`);
+  console.log(`[lemlist] Timeline backfill: ${dates.length} days × ${campaigns.length} campaigns`);
 
   for (const date of dates) {
     for (const c of campaigns) {
@@ -240,7 +240,7 @@ async function backfillTimeline(startDate, endDate) {
         console.error(`[lemlist] Timeline backfill error ${date}/${c.id}:`, err.message);
       }
     }
-    await new Promise(r => setTimeout(r, 500));
+    await new Promise(r => setTimeout(r, 2000));
   }
   console.log('[lemlist] Timeline backfill complete.');
 }
