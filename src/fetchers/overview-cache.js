@@ -13,6 +13,7 @@
 
 const https = require('https');
 const { today, daysAgo } = require('../utils/date-helpers');
+const { getPositiveRepliesGroupedByCampaign } = require('../db/database');
 
 // ---- In-memory caches ----
 // Workspace KPI totals: key = "YYYY-MM-DD|YYYY-MM-DD"
@@ -109,25 +110,44 @@ async function computeLemlistPeriod(start, end) {
     if (cSent > 0) {
       const ab = extractAbInfo(c.name || '');
       breakdown.push({
-        id:           c._id,
-        name:         c.name || 'Unnamed',
-        source:       'lemlist',
-        ab_group:     ab.group,
-        ab_variant:   ab.variant,
-        status:       c.status || null,
-        total_sent:   cSent,
+        id:            c._id,
+        name:          c.name || 'Unnamed',
+        source:        'lemlist',
+        ab_group:      ab.group,
+        ab_variant:    ab.variant,
+        status:        c.status || null,
+        total_sent:    cSent,
         total_replied: cReplied,
         total_bounced: cBounced,
-        reply_rate:   parseFloat(((cReplied / cSent) * 100).toFixed(2)),
-        bounce_rate:  parseFloat(((cBounced / cSent) * 100).toFixed(2)),
+        reply_rate:    parseFloat(((cReplied / cSent) * 100).toFixed(2)),
+        bounce_rate:   parseFloat(((cBounced / cSent) * 100).toFixed(2)),
       });
     }
 
     await new Promise(r => setTimeout(r, 120)); // 120ms → well under 20req/2s
   }
 
+  // Enrich breakdown with positive reply counts from DB (single batch query)
+  const positiveMap = getPositiveRepliesGroupedByCampaign(start, end);
+  let totalPositive = 0;
+  for (const entry of breakdown) {
+    const pos = positiveMap[entry.id] || 0;
+    entry.total_positive_replies = pos;
+    entry.positive_reply_rate = entry.total_sent > 0
+      ? parseFloat(((pos / entry.total_sent) * 100).toFixed(2))
+      : 0;
+    totalPositive += pos;
+  }
+
   return {
-    workspace: { total_sent: sent, total_replied: replied, total_bounced: bounced, total_opened: opened },
+    workspace: {
+      total_sent: sent,
+      total_replied: replied,
+      total_bounced: bounced,
+      total_opened: opened,
+      total_positive_replies: totalPositive,
+      positive_reply_rate: sent > 0 ? parseFloat(((totalPositive / sent) * 100).toFixed(2)) : 0,
+    },
     breakdown,
   };
 }

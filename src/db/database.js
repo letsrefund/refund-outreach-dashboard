@@ -144,6 +144,27 @@ function completeFetchLog(id, status, campaignsProcessed, activitiesProcessed, e
   return stmt.run(status, campaignsProcessed, activitiesProcessed, errors ? JSON.stringify(errors) : null, id);
 }
 
+// --- Positive reply queries ---
+
+/**
+ * Returns a map of { campaign_id: positiveReplyCount } for Lemlist campaigns
+ * within the given date range.
+ */
+function getPositiveRepliesGroupedByCampaign(start, end) {
+  const rows = getDb().prepare(`
+    SELECT campaign_id, COUNT(*) as count
+    FROM replies
+    WHERE sentiment = 'positive'
+      AND reply_date >= ?
+      AND reply_date <= ?
+      AND source = 'lemlist'
+    GROUP BY campaign_id
+  `).all(start, end);
+  const map = {};
+  for (const r of rows) map[r.campaign_id] = r.count;
+  return map;
+}
+
 module.exports = {
   getDb,
   upsertCampaign,
@@ -152,5 +173,6 @@ module.exports = {
   upsertReply,
   upsertBounce,
   startFetchLog,
-  completeFetchLog
+  completeFetchLog,
+  getPositiveRepliesGroupedByCampaign,
 };

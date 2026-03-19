@@ -55,19 +55,31 @@ router.get('/', async (req, res) => {
             COALESCE(SUM(ds.emails_sent),    0) as total_sent,
             COALESCE(SUM(ds.emails_replied), 0) as total_replied,
             COALESCE(SUM(ds.emails_bounced), 0) as total_bounced,
+            COALESCE((
+              SELECT COUNT(*) FROM replies r
+              WHERE r.campaign_id = c.id AND r.sentiment = 'positive'
+                AND r.reply_date BETWEEN ? AND ?
+            ), 0) as total_positive_replies,
             CASE WHEN SUM(ds.emails_sent) > 0
               THEN ROUND(SUM(ds.emails_replied) * 100.0 / SUM(ds.emails_sent), 2)
               ELSE 0 END as reply_rate,
             CASE WHEN SUM(ds.emails_sent) > 0
               THEN ROUND(SUM(ds.emails_bounced) * 100.0 / SUM(ds.emails_sent), 2)
-              ELSE 0 END as bounce_rate
+              ELSE 0 END as bounce_rate,
+            CASE WHEN SUM(ds.emails_sent) > 0
+              THEN ROUND((
+                SELECT COUNT(*) FROM replies r
+                WHERE r.campaign_id = c.id AND r.sentiment = 'positive'
+                  AND r.reply_date BETWEEN ? AND ?
+              ) * 100.0 / SUM(ds.emails_sent), 2)
+              ELSE 0 END as positive_reply_rate
           FROM campaigns c
           LEFT JOIN daily_snapshots ds ON c.id = ds.campaign_id
             AND ds.snapshot_date BETWEEN ? AND ?
           WHERE c.source = 'lemlist'
           GROUP BY c.id
           HAVING total_sent > 0
-        `).all(start, end);
+        `).all(start, end, start, end, start, end);
         campaigns = campaigns.concat(rows);
       }
     }

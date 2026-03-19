@@ -53,6 +53,15 @@ app.post('/api/fetch/trigger', express.json(), async (req, res) => {
   res.json({ status: 'fetch triggered', date: date || 'yesterday' });
 });
 
+// Debug routes (admin key protected)
+app.use('/api/debug', (req, res, next) => {
+  const adminKey = process.env.ADMIN_KEY;
+  if (adminKey && req.headers['x-api-key'] !== adminKey) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+  next();
+}, require('./src/routes/debug'));
+
 // Manual Lemlist overview cache refresh
 app.post('/api/cache/refresh', express.json(), (req, res) => {
   const adminKey = process.env.ADMIN_KEY;

@@ -64,6 +64,7 @@ async function refreshAll() {
   document.getElementById('kpiGrid').innerHTML = `
     <div class="metric-card"><div class="metric-label">Total Emails Sent</div><div class="metric-value" style="color:#6b7280">...</div></div>
     <div class="metric-card"><div class="metric-label">Reply Rate</div><div class="metric-value" style="color:#6b7280">...</div></div>
+    <div class="metric-card"><div class="metric-label">Positive Reply Rate</div><div class="metric-value" style="color:#6b7280">...</div></div>
     <div class="metric-card"><div class="metric-label">Bounce Rate</div><div class="metric-value" style="color:#6b7280">...</div></div>
     <div class="metric-card"><div class="metric-label">Delivered</div><div class="metric-value" style="color:#6b7280">...</div></div>
   `;
@@ -118,6 +119,9 @@ function renderKPIs(data) {
   const delivered = sent - (c.total_bounced || 0);
   const deliveryPct = sent > 0 ? ((delivered / sent) * 100).toFixed(1) : '0.0';
 
+  const posRate = c.positive_reply_rate || '0.00';
+  const posCount = c.total_positive_replies || 0;
+
   document.getElementById('kpiGrid').innerHTML = `
     <div class="metric-card">
       <div class="metric-label">Total Emails Sent</div>
@@ -128,6 +132,11 @@ function renderKPIs(data) {
       <div class="metric-label">Reply Rate</div>
       <div class="metric-value positive">${c.reply_rate}%</div>
       <div class="metric-subtitle">${(c.total_replied || 0).toLocaleString()} replies</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Positive Reply Rate</div>
+      <div class="metric-value positive">${posRate}%</div>
+      <div class="metric-subtitle">${posCount.toLocaleString()} positive replies</div>
     </div>
     <div class="metric-card">
       <div class="metric-label">Bounce Rate</div>
@@ -164,20 +173,24 @@ function renderPlatformComparison(data) {
 function renderCampaignTable(data) {
   const tbody = document.getElementById('campaignTableBody');
   if (!data.campaigns || data.campaigns.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No campaign data yet</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No campaign data yet</td></tr>';
     return;
   }
 
-  tbody.innerHTML = data.campaigns.map(c => `
+  tbody.innerHTML = data.campaigns.map(c => {
+    const posRate = c.positive_reply_rate != null ? c.positive_reply_rate : '—';
+    const posDisplay = posRate !== '—' ? `${posRate}%` : '—';
+    return `
     <tr>
       <td>${escHtml(c.name)}</td>
       <td><span class="badge-source badge-${c.source}">${c.source}</span></td>
       <td class="mono">${c.total_sent.toLocaleString()}</td>
       <td class="mono">${c.total_replied}</td>
       <td class="mono ${c.reply_rate >= 5 ? 'positive' : ''}">${c.reply_rate}%</td>
+      <td class="mono ${parseFloat(posRate) > 0 ? 'positive' : ''}">${posDisplay}</td>
       <td class="mono ${c.bounce_rate > 3 ? 'warning' : ''}">${c.bounce_rate}%</td>
     </tr>
-  `).join('');
+  `}).join('');
 }
 
 function renderRanking(data) {

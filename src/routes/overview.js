@@ -22,15 +22,17 @@ function getInstantlyOverview(start, end) {
           const body = JSON.parse(data);
           const d = body.data || body;
           resolve({
-            total_sent:       d.emails_sent_count         || 0,
+            total_sent:             d.emails_sent_count         || 0,
             // Instantly native includes automatic replies (OOO, auto-responders) in its reply count.
             // reply_count = human replies; reply_count_automatic = auto replies. Sum both to match native.
-            total_replied:    (d.reply_count || 0) + (d.reply_count_automatic || 0),
-            total_bounced:    d.bounced_count             || 0,
-            total_opened:     d.open_count_unique         || 0,
+            total_replied:          (d.reply_count || 0) + (d.reply_count_automatic || 0),
+            total_bounced:          d.bounced_count             || 0,
+            total_opened:           d.open_count_unique         || 0,
             // Instantly's native "Reply rate" divides by unique new leads contacted,
             // not total emails sent (the same lead may receive multiple follow-ups).
-            total_contacted:  d.new_leads_contacted_count || d.contacted_count || 0,
+            total_contacted:        d.new_leads_contacted_count || d.contacted_count || 0,
+            // Leads manually marked "Interested" in Instantly CRM — equivalent to positive replies.
+            total_positive_replies: d.total_interested          || 0,
           });
         } catch (e) { resolve(null); }
       });
@@ -47,8 +49,9 @@ function calcRates(m) {
   const replyDenom = m.total_contacted > 0 ? m.total_contacted : s;
   return {
     ...m,
-    reply_rate:  replyDenom > 0 ? ((m.total_replied / replyDenom) * 100).toFixed(2) : '0.00',
-    bounce_rate: s          > 0 ? ((m.total_bounced / s)          * 100).toFixed(2) : '0.00',
+    reply_rate:          replyDenom > 0 ? ((m.total_replied           / replyDenom) * 100).toFixed(2) : '0.00',
+    bounce_rate:         s          > 0 ? ((m.total_bounced           / s)          * 100).toFixed(2) : '0.00',
+    positive_reply_rate: replyDenom > 0 ? (((m.total_positive_replies || 0) / replyDenom) * 100).toFixed(2) : '0.00',
   };
 }
 
@@ -102,12 +105,13 @@ router.get('/overview', async (req, res) => {
     const combined = source === 'lemlist'   ? l
                    : source === 'instantly' ? i
                    : {
-                       total_sent:      l.total_sent      + i.total_sent,
-                       total_replied:   l.total_replied   + i.total_replied,
-                       total_bounced:   l.total_bounced   + i.total_bounced,
-                       total_opened:    l.total_opened    + i.total_opened,
+                       total_sent:              l.total_sent      + i.total_sent,
+                       total_replied:           l.total_replied   + i.total_replied,
+                       total_bounced:           l.total_bounced   + i.total_bounced,
+                       total_opened:            l.total_opened    + i.total_opened,
                        // Sum unique contacts for combined reply rate denominator
-                       total_contacted: (l.total_contacted || l.total_sent) + (i.total_contacted || i.total_sent),
+                       total_contacted:         (l.total_contacted || l.total_sent) + (i.total_contacted || i.total_sent),
+                       total_positive_replies:  (l.total_positive_replies || 0) + (i.total_positive_replies || 0),
                      };
 
     const platforms = {};
