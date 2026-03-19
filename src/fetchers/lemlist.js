@@ -196,4 +196,56 @@ async function fetchForDate(date) {
   }
 }
 
-module.exports = { fetchForDate, fetchCampaigns };
+const WORKSPACE_ID = 'lemlist_workspace';
+
+/**
+ * Lightweight timeline backfill: 1 API call per day (activities endpoint).
+ * Stores a single workspace-level daily snapshot so the timeline chart works
+ * without running the heavy per-campaign stats fetch for every historical day.
+ */
+async function backfillTimeline(startDate, endDate) {
+  const { eachDay } = require('../utils/date-helpers');
+
+  // Ensure workspace pseudo-campaign exists as FK target
+  db.upsertCampaign({
+    id: WORKSPACE_ID,
+    source: 'lemlist',
+    name: 'Workspace (All Campaigns)',
+    status: 'active',
+    created_at: null
+  });
+
+  const dates = eachDay(startDate, endDate);
+  console.log(`[lemlist] Timeline backfill: ${dates.length} days`);
+
+  for (const date of dates) {
+    try {
+      const activities = await fetchActivitiesForDay(date);
+      let sent = 0, replied = 0, bounced = 0;
+      for (const a of activities) {
+        const type = (a.type || '').toLowerCase();
+        if (type.includes('emailssent') || type === 'emailsent') sent++;
+        if (type.includes('emailsreplied') || type === 'emailreplied') replied++;
+        if (type.includes('emailsbounced') || type === 'emailbounced') bounced++;
+      }
+      if (sent > 0 || replied > 0 || bounced > 0) {
+        db.upsertDailySnapshot({
+          campaign_id: WORKSPACE_ID,
+          snapshot_date: date,
+          source: 'lemlist',
+          emails_sent: sent,
+          emails_opened: 0,
+          emails_clicked: 0,
+          emails_replied: replied,
+          emails_bounced: bounced,
+          emails_unsubscribed: 0
+        });
+      }
+    } catch (err) {
+      console.error(`[lemlist] Timeline backfill error for ${date}:`, err.message);
+    }
+  }
+  console.log('[lemlist] Timeline backfill complete.');
+}
+
+module.exports = { fetchForDate, fetchCampaigns, backfillTimeline };

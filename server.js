@@ -83,15 +83,20 @@ app.listen(PORT, () => {
   initCron();
   // Warm the Lemlist overview cache in the background on startup
   scheduleRefresh();
-  // Auto-backfill if DB is empty (happens on every fresh deploy with no persistent volume)
+  // Auto-backfill timeline if DB is empty (happens on every fresh deploy with no persistent volume).
+  // Delay 5s so the Lemlist overview cache warms up first and doesn't compete for the API rate limit.
   try {
     const { getDb } = require('./src/db/database');
     const count = getDb().prepare('SELECT COUNT(*) as n FROM daily_snapshots').get().n;
     if (count === 0) {
       console.log('[startup] DB is empty — auto-backfilling last 90 days in background...');
-      backfillInstantlyOnly(daysAgo(90), yesterday()).catch(err =>
-        console.error('[startup] Auto-backfill error:', err.message)
-      );
+      setTimeout(() => {
+        const { backfillTimeline: lemlistTimeline } = require('./src/fetchers/lemlist');
+        Promise.all([
+          backfillInstantlyOnly(daysAgo(90), yesterday()),
+          lemlistTimeline(daysAgo(90), yesterday())
+        ]).catch(err => console.error('[startup] Auto-backfill error:', err.message));
+      }, 5000);
     }
   } catch (err) {
     console.error('[startup] Auto-backfill check failed:', err.message);
