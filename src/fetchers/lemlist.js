@@ -230,35 +230,17 @@ async function backfillTimeline(startDate, endDate) {
   console.log(`[lemlist] Timeline backfill via activities: ${dates.length} days`);
 
   for (const date of dates) {
-    try {
-      const activities = await fetchActivitiesForDay(date);
-
-      const campaignMap = {};
-      for (const a of activities) {
-        const cid = a.campaignId;
-        if (!cid) continue;
-        if (!campaignMap[cid]) {
-          campaignMap[cid] = {
-            campaign_id: cid, snapshot_date: date, source: 'lemlist',
-            emails_sent: 0, emails_opened: 0, emails_clicked: 0,
-            emails_replied: 0, emails_bounced: 0, emails_unsubscribed: 0
-          };
+    for (const c of campaigns) {
+      try {
+        const snapshot = await fetchCampaignStats(c.id, date);
+        if (snapshot.emails_sent > 0 || snapshot.emails_replied > 0 || snapshot.emails_bounced > 0) {
+          db.upsertDailySnapshot(snapshot);
         }
-        const type = (a.type || '').toLowerCase();
-        if (type.includes('emailssent') || type === 'emailsent') campaignMap[cid].emails_sent++;
-        if (type.includes('emailsreplied') || type === 'emailreplied') campaignMap[cid].emails_replied++;
-        if (type.includes('emailsbounced') || type === 'emailbounced') campaignMap[cid].emails_bounced++;
-        if (type.includes('emailsopened') || type === 'emailopened') campaignMap[cid].emails_opened++;
-        if (type.includes('emailsclicked') || type === 'emailclicked') campaignMap[cid].emails_clicked++;
+      } catch (err) {
+        console.error(`[lemlist] Timeline backfill error ${date}/${c.id}:`, err.message);
       }
-
-      for (const snapshot of Object.values(campaignMap)) {
-        try { db.upsertDailySnapshot(snapshot); } catch (e) { /* skip if campaign not in DB */ }
-      }
-    } catch (err) {
-      console.error(`[lemlist] Timeline backfill error ${date}:`, err.message);
     }
-    await new Promise(r => setTimeout(r, 200));
+    await new Promise(r => setTimeout(r, 500));
   }
   console.log('[lemlist] Timeline backfill complete.');
 }
